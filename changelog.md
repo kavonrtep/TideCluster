@@ -1,3 +1,16 @@
+## Unreleased
+- **TideHunter detection is again as fast as in 1.16–1.17 on genomes of about
+  0.8–1 Gbp.** Inputs over 50 MB are split into 50 MB parts. Since 1.18, with
+  more parts than CPUs, TideCluster ran the first part alone on one thread (to
+  measure its peak memory) and then the remaining parts in a pool of
+  single-threaded workers. With 17–21 parts on 16 CPUs the pool has a single
+  wave that waits for the slowest part, and the detection step of
+  `run_all --long` took 9–12 min (25–35%) longer than with the serial
+  `-t {cpu}` loop of 1.16.5. The pool is now used only with more than 4 parts
+  per CPU (very large genomes, e.g. ~1,800 parts at 90 Gbp); otherwise the
+  parts run one after another, each with all CPUs. Results are unchanged
+  (TideHunter output does not depend on the thread count).
+
 ## 1.22.5 (2026-12-05)
 - **TAREAN is again as fast as in 1.16–1.18 on typical plant genomes.** Since
   1.19, when there were more TAREAN jobs than CPUs, TideCluster ran the bulk
