@@ -1,4 +1,4 @@
-## Unreleased
+## 1.22.5 (2026-12-05)
 - **TAREAN is again as fast as in 1.16–1.18 on typical plant genomes.** Since
   1.19, when there were more TAREAN jobs than CPUs, TideCluster ran the bulk
   single-threaded and then every "straggler" one at a time with all CPUs. A
@@ -18,6 +18,8 @@
     still starts first, but it now runs on one thread; multi-threading such a
     job needs a better cost estimate and is left for later.
   - Fewer jobs than CPUs: unchanged (all jobs at once, CPUs shared).
+- CI: SIF build and test jobs run on `ubuntu-24.04`. `ubuntu-latest` moved to
+  26.04, where the apptainer 1.3.5 package does not install.
 
 ## 1.22.4 (2026-11-11)
 - **`tarean` no longer crashes on long homopolymer arrays (#13).** For a poly-A
