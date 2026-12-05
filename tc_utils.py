@@ -1677,6 +1677,11 @@ def warn_if_host_memory_budget(source, environ=None):
     return True
 
 
+# run_tidehunter uses the single-threaded worker pool only when there are more
+# than this many parts per core; below it the serial "-t {cpu}" loop is faster.
+TIDEHUNTER_POOL_MIN_WAVES = 4
+
+
 def run_tidehunter(fasta_file, tidehunter_arguments, max_memory=None):
     """run tidehunter on fasta file
     require TideHunter to be in PATH
@@ -1685,8 +1690,10 @@ def run_tidehunter(fasta_file, tidehunter_arguments, max_memory=None):
     For large files it splits fasta file into chunks and run tidehunter on each chunk
     to limit memory usage, on large files, tidehunter is consuming excessive amount of memory
 
-    On split inputs the parts are run **concurrently** in a pool of
-    single-threaded TideHunter workers rather than serially. The pool size is
+    On split inputs with many more parts than cores (more than
+    ``TIDEHUNTER_POOL_MIN_WAVES`` x cpu) the parts are run **concurrently** in
+    a pool of single-threaded TideHunter workers; otherwise they run serially,
+    each with ``-t {cpu}``. The pool size is
     gated by available memory: N concurrent parts cost ~N * per-part peak RSS,
     and long-period rounds can peak at ~2 GB/part, so the first part is measured
     and the pool sized as ``min(cpu, budget // per_part_peak)``. Output is
@@ -1728,15 +1735,21 @@ def run_tidehunter(fasta_file, tidehunter_arguments, max_memory=None):
 
         # Execution mode depends on parts vs cores. A single-threaded worker pool
         # only beats the original serial "-t {cpu} per part" loop when there are
-        # MORE parts than cores; with fewer parts, -t 1 workers leave cores idle
-        # (a real slowdown on small/medium genomes). So:
-        #   parts <= cpu -> serial, each part multi-threaded (all cores per part)
-        #   parts >  cpu -> memory-gated pool of single-threaded workers (scale)
+        # MANY more parts than cores. The pool pays for the first part, run alone
+        # on one thread to measure its peak RSS, and for its last wave, which
+        # waits for the slowest part; with one or two waves (e.g. 17-21 parts on
+        # 16 cores) that costs more than it gains (+9-12 min of a ~30 min
+        # detection step on 0.8-1 Gbp genomes), as serial -t {cpu} already keeps
+        # the cores busy (~14x on 16 threads). So:
+        #   parts <= TIDEHUNTER_POOL_MIN_WAVES * cpu -> serial, -t cpu per part
+        #   parts >  TIDEHUNTER_POOL_MIN_WAVES * cpu -> memory-gated pool of
+        #            single-threaded workers (very large genomes, many cores)
         # Output is byte-identical either way (TideHunter output is
         # thread-count-independent), only the wall-clock differs.
-        if len(fasta_file_parts) <= pool_cap:
-            print(F"TideHunter: {len(fasta_file_parts)} part(s) <= {pool_cap} "
-                  F"core(s) -> serial, each part multi-threaded")
+        if len(fasta_file_parts) <= TIDEHUNTER_POOL_MIN_WAVES * pool_cap:
+            print(F"TideHunter: {len(fasta_file_parts)} part(s) <= "
+                  F"{TIDEHUNTER_POOL_MIN_WAVES} x {pool_cap} core(s) -> serial, "
+                  F"each part multi-threaded")
             for f, po in zip(fasta_file_parts, part_outs):
                 cmd = F"TideHunter -f 2 -o {po} {tidehunter_arguments} {f}"
                 print("running TideHunter")
