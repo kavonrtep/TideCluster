@@ -451,10 +451,12 @@ def tarean(prefix, gff, fasta=None, cpu=4, min_total_length=50000, args=None,
     # TAREAN jobs are independent (each writes its own output dir) and tarean.R
     # output is thread-count-independent (verified: -n1 and -nK give identical
     # consensus / summary), so per-job thread counts and dispatch order can be
-    # chosen freely to minimise wall time without changing results. TAREAN cost
-    # scales steeply with array size and TRC lengths span ~1000x, so one large
-    # TRC can otherwise dominate the whole stage on a single core. Sort
-    # longest-first (LPT); (-len, in, out) is a deterministic total order.
+    # chosen freely to minimise wall time without changing results. Sort
+    # longest-first (LPT) by total array length, so a giant TRC starts first
+    # instead of last; (-len, in, out) is a deterministic total order. Length
+    # is only a rough cost proxy: on 220 TAREAN jobs from 12 plant genomes it
+    # did not predict run time (monomer length and number of arrays matter
+    # more; 11-15 Mb short-monomer TRCs finish in under a minute).
     jobs = sorted(cmd_list, key=lambda x: (-x[0], x[1], x[2]))
     total_jobs = len(jobs)
     max_threads, budget_mb, budget_src = _tarean_max_threads(cpu, max_memory)
@@ -477,7 +479,6 @@ def tarean(prefix, gff, fasta=None, cpu=4, min_total_length=50000, args=None,
             failed_jobs.append(_res[0])
         print(F"completed {completed[0]} of {total_jobs}")
 
-    W = sum(length for length, _i, _o in jobs)
     if total_jobs <= cpu:
         # Fewer jobs than cores: a -n1 pool would leave cores idle. Give every
         # job an equal share of the cores and run them all at once.
@@ -489,35 +490,23 @@ def tarean(prefix, gff, fasta=None, cpu=4, min_total_length=50000, args=None,
             for _res in p.imap(tc.run_cmd, cmds):
                 _progress(_res)
     else:
-        # Saturated pool. The bulk pools efficiently at -n1, but an extreme
-        # outlier TRC would run ~alone at the tail on one core (the reported
-        # 55h straggler). Pull out the leading jobs that are each larger than
-        # the whole remaining pool's per-core load (len > sum(smaller)/cpu):
-        # everything else finishes before such a job, so it is on the critical
-        # path and worth multi-threading. Run the -n1 pool first (all cores on
-        # the bulk), then the stragglers multi-threaded (all cores each) -- both
-        # phases keep every core busy.
-        k = 0
-        suffix = W
-        for length, _i, _o in jobs:
-            rest_below = suffix - length
-            if rest_below > 0 and length > rest_below / cpu:
-                k += 1
-                suffix -= length
-            else:
-                break
-        stragglers, bulk = jobs[:k], jobs[k:]
-        if stragglers:
-            print(F"TAREAN: {total_jobs} jobs -> {len(bulk)} pooled at -n1, then "
-                  F"{len(stragglers)} straggler(s) at -n {max_threads}")
-        else:
-            print(F"TAREAN: {total_jobs} jobs pooled at -n1 (no straggler outlier)")
-        bulk_cmds = [_tarean_cmd(i, o, 1) for _l, i, o in bulk]
+        # Saturated pool: every job at -n1 in one pool of `cpu` workers, longest
+        # first (LPT order), as in 1.16.5 plus the ordering.
+        #
+        # A separate "straggler" phase (large jobs run one at a time at -n cpu
+        # after the pool) was removed: measured on A. thaliana and Solanum
+        # genomes, (1) TRC length does not predict TAREAN run time (A. thaliana
+        # CEN180, 11.4 Mb, 0.7 min at -n1; a 1.1 Mb TRC 5.0 min), so the
+        # selected stragglers were mostly not the slow jobs, and (2) -n 16
+        # speeds a single job up only ~3x, so running several stragglers
+        # sequentially was slower than running them concurrently at -n1
+        # (TAREAN 5.3 min in 1.16.5 vs 10.9 min in 1.22.4 for A. thaliana).
+        # Results are unaffected (tarean.R output is thread-count-independent).
+        print(F"TAREAN: {total_jobs} jobs pooled at -n1 (longest first)")
+        cmds = [_tarean_cmd(i, o, 1) for _l, i, o in jobs]
         with Pool(cpu) as p:
-            for _res in p.imap(tc.run_cmd, bulk_cmds):
+            for _res in p.imap(tc.run_cmd, cmds):
                 _progress(_res)
-        for _l, i, o in stragglers:
-            _progress(tc.run_cmd(_tarean_cmd(i, o, max_threads)))
 
     if failed_jobs:
         print(F"WARNING: {len(failed_jobs)} of {total_jobs} TAREAN job(s) "

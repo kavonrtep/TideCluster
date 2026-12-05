@@ -33,7 +33,7 @@ jobs:
   # equivalent step in conda-release.yml.
   # ─────────────────────────────────────────────────────────────────────
   unit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # apptainer .deb needs libfuse3-3, absent on 26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -90,7 +90,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────
   build-sif:
     needs: unit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # apptainer .deb needs libfuse3-3, absent on 26.04
     timeout-minutes: 90
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
@@ -149,7 +149,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────
   test-in-container:
     needs: build-sif
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # apptainer .deb needs libfuse3-3, absent on 26.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -193,7 +193,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────
   push-ghcr:
     needs: [build-sif, test-in-container]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # apptainer .deb needs libfuse3-3, absent on 26.04
     timeout-minutes: 20
     steps:
       - uses: eWaterCycle/setup-apptainer@v2
@@ -229,7 +229,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────
   create-release:
     needs: [build-sif, push-ghcr]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # apptainer .deb needs libfuse3-3, absent on 26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
