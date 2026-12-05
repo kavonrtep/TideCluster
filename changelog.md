@@ -1,3 +1,24 @@
+## Unreleased
+- **TAREAN is again as fast as in 1.16–1.18 on typical plant genomes.** Since
+  1.19, when there were more TAREAN jobs than CPUs, TideCluster ran the bulk
+  single-threaded and then every "straggler" one at a time with all CPUs. A
+  job counted as a straggler when it was longer than all smaller jobs divided
+  by the CPU count. TRC sizes fall off steeply, so almost every job passed
+  (16 of 17 in *A. thaliana*, 26 of 27 in *S. verrucosum*), and TAREAN ran
+  nearly sequentially; `tarean.R` speeds a single job up only about 3x on
+  16 threads. On 12 plant genomes at `-c 16` this made `run_all` 12–36%
+  slower than 1.16.5. With more jobs than CPUs, all jobs now run
+  single-threaded in one pool, longest first. Results are unchanged
+  (`tarean.R` output does not depend on the thread count): byte-identical
+  clustering, TideHunter, annotation, superfamily and KITE tables on all 12
+  genomes.
+  - TRC length turned out to be a poor predictor of TAREAN time on these
+    genomes (monomer length and the number of arrays matter more), so the
+    straggler phase mostly multi-threaded the wrong jobs. A single giant TRC
+    still starts first, but it now runs on one thread; multi-threading such a
+    job needs a better cost estimate and is left for later.
+  - Fewer jobs than CPUs: unchanged (all jobs at once, CPUs shared).
+
 ## 1.22.4 (2026-11-11)
 - **`tarean` no longer crashes on long homopolymer arrays (#13).** For a poly-A
   or poly-C array of 100 kb or more, kitehor `ssr-scan` can write a consensus
