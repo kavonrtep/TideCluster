@@ -20,3 +20,6 @@
 
 # local debug dumps
 debug_*.RData
+
+# test example output (example/run_example.sh)
+/example/output/

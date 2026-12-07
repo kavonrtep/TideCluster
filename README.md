@@ -587,6 +587,21 @@ passed into the container by default. If TideCluster falls all the way through
 to `MemAvailable` while a scheduler job id is set, it says so on stderr and
 suggests `--max_memory`.
 
+## Test example
+
+[`example/`](example/) holds a small, self-contained test: windows from chromosome 1 of two
+tomato genomes (816 kB in total, with a small repeat library). It runs in about 15 minutes on
+2 CPUs and exercises all main features (TRCs and superfamilies, HOR structure, SSRs, library
+annotation, comparison of two genomes). It then checks the feature counts against the expected
+ones:
+
+```bash
+cd example
+./run_example.sh          # CPU=4 ./run_example.sh to use 4 CPUs
+```
+
+See [example/README.md](example/README.md) for the commands and the expected result.
+
 ## Example for full pipeline
 
 ```help

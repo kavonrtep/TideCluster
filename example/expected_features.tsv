@@ -1,0 +1,4 @@
+sample	TideCluster	TRAs	TRCs	TRCs_with_TAREAN_consensus	SSR_TRCs	TRC_groups	TRCs_in_groups	kite_arrays	HOR_arrays_mult_ge2	annotated_TRCs_any_hit	annotated_TRCs_cov_ge_0.5
+Solanum_lycopersicum_win	1.22.6	34	16	10	2	2	5	34	19	6	4
+Solanum_pennellii_win	1.22.6	65	21	12	3	2	5	63	34	5	5
+# comparative: 26 cross-genome groups, 7 shared by both genomes
