@@ -1,3 +1,10 @@
+## Unreleased
+
+- Docs: new self-contained test example in `example/` (two small tomato inputs, 816 kB, and a
+  44-sequence repeat library). `run_example.sh` runs both genomes and the comparison in about
+  15 min on 2 CPUs and checks the feature counts against `expected_features.tsv`. No code
+  changes.
+
 ## 1.22.6 (2026-12-05)
 - **TideHunter detection is again as fast as in 1.16–1.17 on genomes of about
   0.8–1 Gbp.** Inputs over 50 MB are split into 50 MB parts. Since 1.18, with
