@@ -37,17 +37,37 @@ the comparative analysis (`tc_comparative_analysis.R`, `tc_summarize_comparative
 
 ## How the outputs relate
 
+```mermaid
+flowchart TB
+    fasta[/"genome FASTA"/]
+    th("TideHunter")
+    thg["prefix_tidehunter.gff3"]
+    cl("clustering")
+    clg["prefix_clustering.gff3<br/>prefix_consensus/"]
+    ann("library annotation<br/>(only with -l)")
+    ang["prefix_annotation.gff3"]
+    tar("TAREAN<br/>(TRCs with total length ≥ -M)")
+    tarr["prefix_tarean_report.tsv<br/>prefix_consensus_dimer_library.fasta"]
+    sf("superfamilies<br/>(BLAST of the consensus library)")
+    sfo["prefix_trc_superfamilies.csv<br/>dotplots/"]
+    kh("kitehor, every array:<br/>kite, rescore, ssr-scan, tandem-validate")
+    kho["prefix_kite/kitehor.*.tsv"]
+    mg("TideCluster merge:<br/>founder, multiplicity, HOR")
+    ms["prefix_kite/monomer_size_top3_estimats.csv"]
+    rep["HTML report: prefix_index.html, prefix_report/<br/>tables: prefix_report/data/*.tsv"]
+
+    fasta --> th --> thg --> cl --> clg
+    clg --> ann --> ang
+    clg --> tar --> tarr --> sf --> sfo
+    clg --> kh --> kho --> mg --> ms
+    ang --> rep
+    tarr --> rep
+    sfo --> rep
+    ms --> rep
 ```
-TideHunter ─► prefix_tidehunter.gff3 ─► clustering ─► prefix_clustering.gff3 ─► library annotation ─► prefix_annotation.gff3 ─┐
-                                                          │                                                                  │
-                                                          ├─► TAREAN (TRCs ≥ -M/--min_total_length) ─► prefix_tarean_report.tsv ┤
-                                                          ├─► superfamilies ─► prefix_trc_superfamilies.csv, dotplots/ ─────────┤
-                                                          └─► kitehor (every array): kite, rescore, ssr-scan, tandem-validate   │
-                                                              ─► TideCluster merges them into                                   │
-                                                                 prefix_kite/monomer_size_top3_estimats.csv ───────────────────┤
-                                                                                                                                ▼
-                                                        HTML report (prefix_index.html, prefix_report/) + prefix_report/data/*.tsv
-```
+
+Rounded boxes are processing steps; rectangles are output files. Library annotation, TAREAN and
+kitehor all start from the clustering output; superfamilies need the TAREAN consensus library.
 
 The founder, strongest period, multiplicity and HOR tier of each array are decided by
 TideCluster when it merges the kitehor outputs into `monomer_size_top3_estimats.csv`; the report
